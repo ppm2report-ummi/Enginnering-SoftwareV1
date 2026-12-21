@@ -1360,6 +1360,14 @@
     }
   }
 
+  // Overwrite one existing table row by writing its cells directly (more reliable than rows/itemAt PATCH).
+  async function writeRow(table, index, values){
+    const wb = await wbBase(); const a = await tableAddress(table);
+    const r = a.row + 1 + index;
+    const addr = a.col + r + ':' + colLetter(a.col, values.length - 1) + r;
+    return graph(wb + "/worksheets('" + encodeURIComponent(a.sheet) + "')/range(address='" + addr + "')", { method: 'PATCH', body: { values: [values] } });
+  }
+
   // Add a row; reuse the template's single blank row if that's all the table holds.
   async function addRow(table, values, firstColName){
     const wb = await wbBase();
@@ -1367,7 +1375,7 @@
     let res, index;
     if(col.length === 1 && str(col[0]) === ''){
       index = 0;
-      res = await graph(wb + '/tables/' + encodeURIComponent(table) + '/rows/itemAt(index=0)', { method: 'PATCH', body: { values: [values] } });
+      res = await writeRow(table, 0, values);
     }else{
       res = await graph(wb + '/tables/' + encodeURIComponent(table) + '/rows/add', { method: 'POST', body: { values: [values] } });
       index = res.index;
@@ -1398,7 +1406,7 @@
     const idx = counter.rows.findIndex(r => str(r[0]).trim() !== '' && Number(r[0]) === Number(year));
     if(idx >= 0){
       if(Number(counter.rows[idx][1]) >= n) return;
-      await graph(wb + '/tables/Counter/rows/itemAt(index=' + idx + ')', { method: 'PATCH', body: { values: [[Number(year), n]] } });
+      await writeRow('Counter', idx, [Number(year), n]);
     }else{
       await addRow('Counter', [Number(year), n], 'Year');
     }
@@ -1480,7 +1488,7 @@
     const t = await readTable('Log');
     const old = t.rows[idx] || [];
     const v = logValues(ref, payload, nowStamp(), str(old[0]), str(old[7]));
-    const res = await graph(wb + '/tables/Log/rows/itemAt(index=' + idx + ')', { method: 'PATCH', body: { values: [v] } });
+    const res = await writeRow('Log', idx, v);
     await repairTextCells('Log', idx, v, res && res.values && res.values[0]);
     return { ok: true, ref };
   }
@@ -1532,7 +1540,7 @@
       const idx = hits[hits.length - 1];
       const t = await readTable('Log'); const row = t.rows[idx].slice();
       row[7] = pdfUrl;
-      await graph(wb + '/tables/Log/rows/itemAt(index=' + idx + ')', { method: 'PATCH', body: { values: [row] } });
+      await writeRow('Log', idx, row);
     }
     return { ok: true, pdfUrl };
   }
