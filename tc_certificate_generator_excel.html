@@ -1286,7 +1286,8 @@
       try{ data = txt ? JSON.parse(txt) : null; }catch(e){ data = { raw: txt }; }
       if(!res.ok){
         const m = (data && data.error && (data.error.message || data.error.code)) || ('HTTP ' + res.status);
-        const err = new Error(m + ' [' + res.status + ']'); err.status = res.status; err.code = data && data.error && data.error.code;
+        const where = (opts.method || 'GET') + ' ' + decodeURIComponent(path).replace(/\/drives\/[^/]+\/items\/[^/:]+/, '').replace(/^https:\/\/graph\.microsoft\.com\/v1\.0/, '').slice(0, 90);
+        const err = new Error(m + ' [' + res.status + '] at ' + where); err.status = res.status; err.code = data && data.error && data.error.code;
         lastErr = err; throw err;
       }
       return data;
@@ -1368,7 +1369,7 @@
       index = 0;
       res = await graph(wb + '/tables/' + encodeURIComponent(table) + '/rows/itemAt(index=0)', { method: 'PATCH', body: { values: [values] } });
     }else{
-      res = await graph(wb + '/tables/' + encodeURIComponent(table) + '/rows/add', { method: 'POST', body: { index: null, values: [values] } });
+      res = await graph(wb + '/tables/' + encodeURIComponent(table) + '/rows/add', { method: 'POST', body: { values: [values] } });
       index = res.index;
     }
     const returned = res && res.values && res.values[0];
