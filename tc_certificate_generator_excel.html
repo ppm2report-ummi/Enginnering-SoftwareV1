@@ -1213,7 +1213,22 @@
   let msalApp = null, msalKey = '', wbCtx = null, wbCtxKey = '';
 
   function yearSuffix(){ return String(new Date().getFullYear()).slice(-2); }
-  function msCfg(){ try{ return JSON.parse(localStorage.getItem(MS_KEY) || '{}') || {}; }catch(e){ return {}; } }
+  // Built-in connection details: filled in automatically every time the page opens.
+  // (Anything typed into the "Microsoft Excel connection" box on a browser overrides these.)
+  const MS_DEFAULTS = {
+    clientId: '597fe7d9-4166-4c1f-9965-359b3811e521',
+    tenantId: 'dd3c53f4-ee7a-4d33-8014-834d220b322c',
+    link: 'https://bandarparklands-my.sharepoint.com/:x:/g/personal/kenkonglim_bandarparklands_onmicrosoft_com/cQqgt6h_ccN5Ra261t7xyLGsEgUBKZgrE1MSdLl9mHmR65KHww?e=4%3A10da379aa3cd4d6faed17c1acf735aee&nav=&sharingS3=true&fromShare=true'
+  };
+  function msCfg(){
+    let s = {};
+    try{ s = JSON.parse(localStorage.getItem(MS_KEY) || '{}') || {}; }catch(e){}
+    return {
+      clientId: (s.clientId || MS_DEFAULTS.clientId || '').trim(),
+      tenantId: (s.tenantId || MS_DEFAULTS.tenantId || '').trim(),
+      link: (s.link || MS_DEFAULTS.link || '').trim()
+    };
+  }
   function msSaveCfg(c){ try{ localStorage.setItem(MS_KEY, JSON.stringify(c)); }catch(e){} }
   function getApiUrl(){ const c = msCfg(); return (c.clientId && c.tenantId && c.link) ? 'microsoft' : ''; }
   function redirectUri(){ return location.origin + location.pathname; }
